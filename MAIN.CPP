@@ -44,6 +44,10 @@
 
 float vertexNormals[CELLCOUNTX*CELLCOUNTY*3];
 float faceNormals[CELLCOUNTX*CELLCOUNTY*3];
+float faceCausticsIntensity[CELLCOUNTX*CELLCOUNTY];
+float vertexCausticsIntensity[CELLCOUNTX*CELLCOUNTY];
+float causticsX[CELLCOUNTX*CELLCOUNTY];
+float causticsZ[CELLCOUNTX*CELLCOUNTY];
 
 float frand(float mn, float mx) {
   return (float)rand()/RAND_MAX*(mx-mn)+mn;
@@ -216,6 +220,47 @@ int main(int argc, const char *argv[]) {
         }}
         float s = area(xp[1],zp[1],xp[0],zp[0],xp[2],zp[2],xp[3],zp[3]);
         float n = 1.f / (s+1) * 2;
+        faceCausticsIntensity[x+y*CELLCOUNTX] = n;
+        causticsX[x+y*CELLCOUNTX] = xp[0];
+        causticsZ[x+y*CELLCOUNTX] = zp[0];
+      }
+    }}
+    glEnd();
+
+    {for (int y = 0; y < CELLCOUNTY-1; y++) {
+      for (int x = 0; x < CELLCOUNTX-1; x++) {
+        float c = 0;
+        float w = 0;
+        for (int y2 = -1; y2 <= 0; y2++) {
+          for (int x2 = -1; x2 <= 0; x2++) {
+            int x3 = x + x2;
+            int y3 = y + y2;
+            if (x3 >= 0 && y3 >= 0) {
+              c += faceCausticsIntensity[x3+y3*CELLCOUNTX];
+              w += 1;
+            }
+          }
+        }
+        if (w != 0) c /= w;
+        vertexCausticsIntensity[x+y*CELLCOUNTX] = c;
+      }
+    }}
+
+
+    glBegin(GL_QUADS);
+    {for (int y = 0; y < CELLCOUNTY-2; y++) {
+      for (int x = 0; x < CELLCOUNTX-2; x++) {
+
+        float xp[4],yp[4],zp[4],n2[4];
+        {for (int y2 = 0; y2 <= 1; y2++) {
+          for (int x2 = 0; x2 <= 1; x2++) {
+            int p = x2 + y2 * 2;
+            xp[p] = causticsX[x+x2+(y+y2)*CELLCOUNTX];
+            zp[p] = causticsZ[x+x2+(y+y2)*CELLCOUNTX];
+            yp[p] = CAUSTICSPLANE;
+            n2[p] = vertexCausticsIntensity[x+x2+(y+y2)*CELLCOUNTX];
+          }
+        }}
         float cr = 0.45;
         float cg = 0.375;
         float cb = 0.25;
@@ -223,11 +268,10 @@ int main(int argc, const char *argv[]) {
         cr *= e;
         cg *= e;
         cb *= e;
-        glColor4f(cr+n*0.2,cg+n*0.4,cb+n*0.6,1);
-        glVertex3f(xp[1],yp[1],zp[1]);
-        glVertex3f(xp[0],yp[0],zp[0]);
-        glVertex3f(xp[2],yp[2],zp[2]);
-        glVertex3f(xp[3],yp[3],zp[3]);
+        glColor4f(cr+n2[1]*0.2,cg+n2[1]*0.4,cb+n2[1]*0.6,1); glVertex3f(xp[1],yp[1],zp[1]);
+        glColor4f(cr+n2[0]*0.2,cg+n2[0]*0.4,cb+n2[0]*0.6,1); glVertex3f(xp[0],yp[0],zp[0]);
+        glColor4f(cr+n2[2]*0.2,cg+n2[2]*0.4,cb+n2[2]*0.6,1); glVertex3f(xp[2],yp[2],zp[2]);
+        glColor4f(cr+n2[3]*0.2,cg+n2[3]*0.4,cb+n2[3]*0.6,1); glVertex3f(xp[3],yp[3],zp[3]);
       }
     }}
     glEnd();
